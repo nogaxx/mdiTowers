@@ -1,6 +1,6 @@
 # Historia de IG: "por fin salió el wrapped"
 
-Video vertical de 1080×1920, 16,5 s, listo para subir como historia: `claude-wrapped-story.mp4`.
+Video vertical de 1080×1920, 20 s, listo para subir como historia: `claude-wrapped-story.mp4`.
 
 ## Cambiar la foto del círculo
 ```

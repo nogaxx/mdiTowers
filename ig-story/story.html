@@ -54,11 +54,9 @@ const CONFIG = {
 // ============================================================
 const W = 1080, H = 1920, FPS = 30;
 const SCENES = [            // [inicio, fin] en segundos
-  ["intro",  0.0,  3.4],
-  ["tokens", 3.4,  7.3],
-  ["card",   7.3, 11.2],
-  ["photo", 11.2, 14.9],
-  ["outro", 14.9, 16.5],
+  ["tokens",  0.0,  6.6],
+  ["card",    6.6, 13.3],
+  ["photo",  13.3, 20.0],
 ];
 const DURATION = SCENES[SCENES.length - 1][2];
 
@@ -358,7 +356,7 @@ function sceneCard(lt) {
   ctx.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k);
   ctx.globalAlpha = clamp((lt - 0.1) / 0.25);
   ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 60; ctx.shadowOffsetY = 20;
-  ctx.fillStyle = "#fff"; ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+  ctx.fillStyle = "#fff"; rr(-cw / 2, -ch / 2, cw, ch, 56); ctx.fill();
   ctx.shadowColor = "transparent";
   claudeLogo(0, 50, 150, "#141413", 1, Math.sin(lt * 1.5) * 0.15);
   ctx.restore();
@@ -448,16 +446,17 @@ function render(t) {
   const [name, start, end] = SCENES.find(s => t >= s[1] && t < s[2]) || SCENES[SCENES.length - 1];
   const lt = t - start, dur = end - start;
   if (name !== "intro") {
-    const glow = 0.88 * smooth(0, 0.6, t - SCENES[1][1]);
+    const glow = 0.88;
     drawBackground(t, glow, BG_FOCUS[name]);
   }
   // transición: entrada con zoom-in suave y salida con fade
-  const inK = name === "intro" ? 1 : easeOut(lt / 0.35);
-  const outK = name === "outro" ? 1 : 1 - smooth(dur - 0.28, dur, lt);
+  const inK = name === SCENES[0][0] ? 1 : easeOut(lt / 0.35);
+  const isLast = name === SCENES[SCENES.length - 1][0];
+  const outK = isLast ? 1 : 1 - smooth(dur - 0.28, dur, lt);
   ctx.save();
   ctx.globalAlpha = inK * outK;
   if (name !== "intro") {
-    const sc = 1.04 - 0.04 * inK + 0.03 * (1 - outK);
+    const sc = 1.04 - 0.04 * inK + 0.03 * (1 - outK) + 0.004 * lt; // zoom lento continuo
     ctx.translate(W / 2, H / 2); ctx.scale(sc, sc); ctx.translate(-W / 2, -H / 2);
   }
   SCENE_FN[name](lt);
