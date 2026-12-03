@@ -383,6 +383,8 @@ function sceneCard(lt) {
 
 // --- 4. Foto circular + edad mental ---
 let PHOTO = null;
+// foto animada: una grilla de cuadros (sprite) -> ?photo=x.jpg&cols=7&frames=21&fps=20
+let SPRITE = { cols: 1, rows: 1, frames: 1, fps: 1 };
 function scenePhoto(lt) {
   const k = easeBack((lt - 0.1) / 0.65);
   const cx = W / 2, cy = 640, R = 370;
@@ -397,8 +399,11 @@ function scenePhoto(lt) {
   ctx.save();
   ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.clip();
   if (PHOTO) {
-    const s = Math.max((2 * R) / PHOTO.width, (2 * R) / PHOTO.height) * z;
-    ctx.drawImage(PHOTO, -PHOTO.width * s / 2, -PHOTO.height * s / 2, PHOTO.width * s, PHOTO.height * s);
+    const fw = PHOTO.width / SPRITE.cols, fh = PHOTO.height / SPRITE.rows;
+    const fi = Math.floor(lt * SPRITE.fps) % SPRITE.frames;
+    const sx = (fi % SPRITE.cols) * fw, sy = Math.floor(fi / SPRITE.cols) * fh;
+    const s = Math.max((2 * R) / fw, (2 * R) / fh) * z;
+    ctx.drawImage(PHOTO, sx, sy, fw, fh, -fw * s / 2, -fh * s / 2, fw * s, fh * s);
   } else {
     const g = ctx.createLinearGradient(-R, -R, R, R);
     g.addColorStop(0, "#f7889b"); g.addColorStop(0.55, "#b38cf5"); g.addColorStop(1, "#cdf564");
@@ -468,6 +473,8 @@ async function init() {
   const photo = params.get("photo");
   if (photo) {
     PHOTO = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = photo; });
+    const frames = parseInt(params.get("frames") || "1"), cols = parseInt(params.get("cols") || "1");
+    SPRITE = { cols, rows: Math.ceil(frames / cols), frames, fps: parseFloat(params.get("fps") || "1") };
   }
   await Promise.all([500, 700, 800, 900].map(w => document.fonts.load(`${w} 50px Mont`)));
   await document.fonts.load("italic 900 50px Mont");

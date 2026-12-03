@@ -2,6 +2,7 @@
 // Uso:
 //   node render.js                      -> sin foto (usa el emoji)
 //   node render.js --photo mi-foto.jpg  -> con tu foto en el círculo
+//   node render.js --photo fotos/mono-platillos.jpg --frames 21 --cols 7 --fps 20   -> foto animada (grilla de cuadros)
 //   node render.js --still 9.5          -> guarda un PNG de ese segundo (para revisar)
 //   node render.js --audio cancion.mp3  -> le pone música (si no, va sin sonido)
 const { chromium } = require("playwright");
@@ -19,8 +20,17 @@ const out = opt("out") || path.join(__dirname, "claude-wrapped-story.mp4");
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
-  let url = "file://" + path.join(__dirname, "story.html") + "?render=1";
-  if (photo) url += "&photo=" + encodeURIComponent("file://" + path.resolve(photo));
+  // servimos los archivos desde un origen http falso para que la foto no "ensucie" el canvas
+  const types = { ".html": "text/html", ".js": "text/javascript", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif" };
+  await page.route("http://story.local/**", (route) => {
+    const u = new URL(route.request().url());
+    const p = u.pathname.startsWith("/__photo") ? path.resolve(photo) : path.join(__dirname, decodeURIComponent(u.pathname));
+    if (!fs.existsSync(p)) return route.fulfill({ status: 404, body: "" });
+    route.fulfill({ status: 200, contentType: types[path.extname(p).toLowerCase()] || "application/octet-stream", body: fs.readFileSync(p) });
+  });
+  let url = "http://story.local/story.html?render=1";
+  if (photo) url += "&photo=" + encodeURIComponent("/__photo" + path.extname(photo));
+  for (const k of ["frames", "cols", "fps"]) if (opt(k)) url += `&${k}=${opt(k)}`;
   await page.goto(url);
   await page.waitForFunction(() => window.READY === true);
   const duration = await page.evaluate(() => window.DURATION);

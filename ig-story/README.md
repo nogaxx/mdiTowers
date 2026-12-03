@@ -8,6 +8,11 @@ node render.js --photo /ruta/a/tu-foto.jpg
 ```
 Sin `--photo` se usa el emoji 🧑‍💻.
 
+La versión actual usa el mono de los platillos animado (`fotos/mono-platillos.jpg`, una grilla de 21 cuadros):
+```
+node render.js --photo fotos/mono-platillos.jpg --frames 21 --cols 7 --fps 20
+```
+
 ## Cambiar los textos
 Editá el bloque `CONFIG` al principio de `story.html` y volvé a correr `node render.js`.
 Abriendo `story.html` en el navegador se ve una vista previa en loop.
