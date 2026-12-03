@@ -40,7 +40,7 @@ const CONFIG = {
   minutesLabel: "Minutes Listened",
   minutesValue: "67 M tokens",
   genreLabel: "Top Genre",
-  genreValue: "Programación",
+  genreValue: "Copiar y pegar",
   stats: [
     ["Edad mental", "12"],
     ["Estado mental", "Sin tokens"],
@@ -48,8 +48,8 @@ const CONFIG = {
   situationLabel: "Situación actual",
   situationValue: "No puede pensar por sí solo",
   outroTitle: "Wrapped 2026",
-  finaleTitle: ["MI CEREBRO", "SIN CLAUDE"],
-  finaleSub: "nos vemos en el wrapped 2027 👋",
+  finaleTitle: [],             // ej: ["MI CEREBRO", "SIN CLAUDE"] — vacío = solo el mono
+  finaleSub: "",
   photoEmoji: "🧑‍💻",          // se usa si no hay foto
 };
 
@@ -393,7 +393,7 @@ function scenePhoto(lt) {
   const fi = Math.floor(lt * SPRITE.fps) % SPRITE.frames;
   const clap = PHOTO && SPRITE.frames > 1 ? (CLAPS[fi] || 0) * smooth(FINALE + 0.5, FINALE + 0.9, lt) : 0;
   const shake = (seed) => clap * 14 * Math.sin(lt * 97 + seed);
-  const cx = W / 2 + shake(1), cy = lerp(640, 780, fin) + shake(2), R = lerp(370, 470, fin);
+  const cx = W / 2 + shake(1), cy = lerp(640, CONFIG.finaleTitle.length ? 780 : 900, fin) + shake(2), R = lerp(370, CONFIG.finaleTitle.length ? 470 : 500, fin);
   ctx.save();
   ctx.translate(cx, cy);
   const z = 1.0 + 0.04 * lt; // zoom lento
@@ -458,7 +458,7 @@ function scenePhoto(lt) {
       ctx.restore();
     });
     const r = rise(lt, FINALE + 1.3);
-    drawText(CONFIG.finaleSub, W / 2, 1720 - 60 + r.dy, { weight: 500, size: 46, color: LIME_SOFT, align: "center", alpha: r.a, maxW: 900 });
+    if (CONFIG.finaleSub) drawText(CONFIG.finaleSub, W / 2, 1720 - 60 + r.dy, { weight: 500, size: 46, color: LIME_SOFT, align: "center", alpha: r.a, maxW: 900 });
   }
 }
 
