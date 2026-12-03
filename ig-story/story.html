@@ -29,9 +29,9 @@ const CONFIG = {
   tokensValue: 67987,          // se muestra como 67.987 M
   tokensUnit: "M",
   tokensText: [
-    [["Estoy en el top ", 0], ["1%", 1], [" de oyentes con más", 0]],
-    [["horas de escucha. Por detrás de mí hay", 0]],
-    [["944 millones.", 1]],
+    [["Estoy en el top ", 0], ["1%", 1], [" de usuarios que le", 0]],
+    [["preguntan a la IA hasta qué comer.", 0]],
+    [["Y le digo “gracias” por si se rebela.", 1]],
   ],
   topArtistsLabel: "Top Artists",
   topArtists: ["Claude", "ChatGPT", "Gemini", "DeepSeek", "Meta"],
@@ -48,16 +48,19 @@ const CONFIG = {
   situationLabel: "Situación actual",
   situationValue: "No puede pensar por sí solo",
   outroTitle: "Wrapped 2026",
+  finaleTitle: ["MI CEREBRO", "SIN CLAUDE"],
+  finaleSub: "nos vemos en el wrapped 2027 👋",
   photoEmoji: "🧑‍💻",          // se usa si no hay foto
 };
 
 // ============================================================
 const W = 1080, H = 1920, FPS = 30;
 const SCENES = [            // [inicio, fin] en segundos
-  ["tokens",  0.0,  6.6],
-  ["card",    6.6, 13.3],
-  ["photo",  13.3, 20.0],
+  ["tokens",  0.0,  6.2],
+  ["card",    6.2, 12.2],
+  ["photo",  12.2, 20.0],   // incluye el cierre con el mono
 ];
+const FINALE = 4.4;         // segundo (dentro de "photo") en que arranca el cierre
 const DURATION = SCENES[SCENES.length - 1][2];
 
 const cv = document.getElementById("c");
@@ -383,13 +386,19 @@ function sceneCard(lt) {
 let PHOTO = null;
 // foto animada: una grilla de cuadros (sprite) -> ?photo=x.jpg&cols=7&frames=21&fps=20
 let SPRITE = { cols: 1, rows: 1, frames: 1, fps: 1 };
+const CLAPS = { 3: 1, 4: 0.45, 10: 1, 11: 0.45, 15: 1, 16: 0.45 }; // cuadros del mono donde choca los platillos
 function scenePhoto(lt) {
   const k = easeBack((lt - 0.1) / 0.65);
-  const cx = W / 2, cy = 640, R = 370;
+  const fin = easeInOut((lt - FINALE) / 0.9);          // 0 → 1 durante el cierre
+  const fi = Math.floor(lt * SPRITE.fps) % SPRITE.frames;
+  const clap = PHOTO && SPRITE.frames > 1 ? (CLAPS[fi] || 0) * smooth(FINALE + 0.5, FINALE + 0.9, lt) : 0;
+  const shake = (seed) => clap * 14 * Math.sin(lt * 97 + seed);
+  const cx = W / 2 + shake(1), cy = lerp(640, 780, fin) + shake(2), R = lerp(370, 470, fin);
   ctx.save();
   ctx.translate(cx, cy);
   const z = 1.0 + 0.04 * lt; // zoom lento
-  ctx.scale(clamp(k, 0, 2) * 1, clamp(k, 0, 2));
+  const punch = 1 + 0.035 * clap;
+  ctx.scale(clamp(k, 0, 2) * punch, clamp(k, 0, 2) * punch);
   ctx.globalAlpha = clamp((lt - 0.1) / 0.25);
   ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 60;
   ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fillStyle = "#222"; ctx.fill();
@@ -398,7 +407,6 @@ function scenePhoto(lt) {
   ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.clip();
   if (PHOTO) {
     const fw = PHOTO.width / SPRITE.cols, fh = PHOTO.height / SPRITE.rows;
-    const fi = Math.floor(lt * SPRITE.fps) % SPRITE.frames;
     const sx = (fi % SPRITE.cols) * fw, sy = Math.floor(fi / SPRITE.cols) * fh;
     const s = Math.max((2 * R) / fw, (2 * R) / fh) * z;
     ctx.drawImage(PHOTO, sx, sy, fw, fh, -fw * s / 2, -fh * s / 2, fw * s, fh * s);
@@ -412,6 +420,19 @@ function scenePhoto(lt) {
   ctx.restore();
   ctx.restore();
 
+  // aro de color alrededor del círculo en el cierre
+  if (fin > 0) {
+    ctx.save();
+    ctx.globalAlpha = fin;
+    ctx.lineWidth = 14 + 10 * clap;
+    ctx.strokeStyle = LIME;
+    ctx.shadowColor = LIME; ctx.shadowBlur = 30 + 40 * clap;
+    ctx.beginPath(); ctx.arc(cx, cy, R * punch + 22, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.globalAlpha *= 1 - smooth(FINALE - 0.1, FINALE + 0.35, lt);
   const y0 = 1170;
   const r1 = rise(lt, 0.6), r2 = rise(lt, 0.72);
   drawText(CONFIG.stats[0][0], 95, y0 + r1.dy, { weight: 800, size: 40, color: LIME, alpha: r1.a });
@@ -421,6 +442,24 @@ function scenePhoto(lt) {
   const r3 = rise(lt, 0.95), r4 = rise(lt, 1.07);
   drawText(CONFIG.situationLabel, 95, y0 + 210 + r3.dy, { weight: 800, size: 40, color: LIME, alpha: r3.a });
   drawText(CONFIG.situationValue, 95, y0 + 280 + r4.dy, { weight: 500, size: 54, color: LIME_SOFT, alpha: r4.a, maxW: 890 });
+  ctx.restore();
+
+  // cierre: título que vibra con cada golpe de platillos
+  if (lt > FINALE + 0.5) {
+    CONFIG.finaleTitle.forEach((line, i) => {
+      const p = easeBack((lt - FINALE - 0.55 - i * 0.15) / 0.45);
+      if (p <= 0) return;
+      ctx.save();
+      ctx.translate(W / 2 + shake(3 + i), 1440 + i * 118 + shake(5 + i));
+      ctx.rotate((i ? 0.03 : -0.03) + 0.02 * clap * Math.sin(lt * 50 + i));
+      ctx.scale(p * (1 + 0.06 * clap), p * (1 + 0.06 * clap));
+      ctx.shadowColor = "rgba(205,245,100,0.45)"; ctx.shadowBlur = 30;
+      drawText(line, 0, 0, { weight: 900, size: 118, color: LIME, align: "center", maxW: 980 });
+      ctx.restore();
+    });
+    const r = rise(lt, FINALE + 1.3);
+    drawText(CONFIG.finaleSub, W / 2, 1720 - 60 + r.dy, { weight: 500, size: 46, color: LIME_SOFT, align: "center", alpha: r.a, maxW: 900 });
+  }
 }
 
 // --- 5. Cierre ---
